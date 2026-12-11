@@ -1,21 +1,20 @@
 ---
-import BaseLayout from "@/layouts/BaseLayout.astro";
-import RouteMatrix from "@/components/RouteMatrix.astro";
-import PublicContentShell from "@/components/PublicContentShell.astro";
----
+import { getPhotoFolders, getPhotos } from "@/lib/content";
+import { hasPublicLocation, publicPhoto } from "@/lib/editorial-static";
+import { renderImages } from "../../../functions/_shared/editorial";
+import { htmlPage } from "../../../functions/_shared/html";
 
-<BaseLayout
-  title="图片栏目 — Website Turns Away"
-  description="按文件夹或隐私友好的位置地图浏览 Website Turns Away 的公开图片。"
-  currentSection="images"
->
-  <div class="layout-grid">
-    <RouteMatrix section="images" breadcrumbs={[{ label: "首页", href: "/" }, { label: "图片" }]} />
-    <PublicContentShell
-      kind="images"
-      eyebrow="Images / Live Metadata Index"
-      title="图片栏目"
-      description="图片按相册文件夹组织；后台上传后会通过 R2 和 API 立即进入这里。"
-    />
-  </div>
-</BaseLayout>
+const photos = getPhotos();
+
+return htmlPage({
+  title: "图片栏目",
+  description: "浏览 Website Turns Away 的公开照片及拍摄位置。",
+  page: "catalog",
+  body: renderImages({
+    photos: photos.map(publicPhoto),
+    folders: getPhotoFolders(),
+    withLocation: photos.filter(hasPublicLocation).length,
+    focus: new URL(Astro.request.url).searchParams.get("photo") || "",
+  }),
+});
+---

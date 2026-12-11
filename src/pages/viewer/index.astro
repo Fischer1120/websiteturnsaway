@@ -1,0 +1,7 @@
+---
+import { getPhotos } from "@/lib/content";
+import { photoHref } from "../../../functions/_shared/editorial";
+
+const [photo] = getPhotos();
+return Astro.redirect(photo ? photoHref(photo) : "/images");
+---

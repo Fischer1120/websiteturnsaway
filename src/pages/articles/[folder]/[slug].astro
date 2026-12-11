@@ -1,8 +1,7 @@
 ---
-import BaseLayout from "@/layouts/BaseLayout.astro";
-import RouteMatrix from "@/components/RouteMatrix.astro";
-import MetadataSidecar from "@/components/MetadataSidecar.astro";
-import { formatDate, getArticles } from "@/lib/content";
+import { getArticleFolders, getArticles, type Article } from "@/lib/content";
+import { articleDisplayTitle, renderArticle } from "../../../../functions/_shared/editorial";
+import { htmlPage } from "../../../../functions/_shared/html";
 
 export function getStaticPaths() {
   return getArticles().map((article) => ({
@@ -11,48 +10,18 @@ export function getStaticPaths() {
   }));
 }
 
+type Props = { article: Article };
 const { article } = Astro.props;
----
+const folder = getArticleFolders().find(({ slug }) => slug === article.folder);
+const articles = getArticles();
+const index = articles.findIndex(({ folder, slug }) => folder === article.folder && slug === article.slug);
 
-<BaseLayout title={`${article.title} — Website Turns Away`} description={article.summary} currentSection="articles">
-  <div class="layout-grid">
-    <RouteMatrix
-      section="articles"
-      breadcrumbs={[
-        { label: "首页", href: "/" },
-        { label: "文章", href: "/articles" },
-        { label: article.folder, href: `/articles/${article.folder}` },
-        { label: article.title },
-      ]}
-    />
-    <main id="main-content" class="reading-shell" tabindex="-1">
-      <article class="article-prose">
-          <p class="eyebrow">Article Record / {article.folder}/{article.slug}</p>
-          <h1>{article.title}</h1>
-          {article.subtitle && <p class="dek">{article.subtitle}</p>}
-          {article.summary && article.summary !== article.subtitle && <p class="article-summary">{article.summary}</p>}
-          {article.coverImage && (
-            <figure class="article-cover immersive-cover">
-              <img src={article.coverImage} alt={article.title} loading="eager" data-fallback-src="/assets/media/photo-placeholder.svg" />
-            </figure>
-          )}
-          {article.tags.length > 0 && (
-            <div class="chips article-tags" aria-label="文章标签">
-              {article.tags.map((tag) => <span class="chip">{tag}</span>)}
-            </div>
-          )}
-          <div class="article-body" set:html={article.html} />
-      </article>
-      <MetadataSidecar
-        title="阅读信息"
-        rows={[
-          { label: "Folder", value: article.folder },
-          { label: "Slug", value: article.slug },
-          { label: "Published", value: formatDate(article.publishedAt, true) },
-          { label: "Updated", value: formatDate(article.updatedAt, true) },
-          { label: "Status", value: article.status },
-        ]}
-      />
-    </main>
-  </div>
-</BaseLayout>
+const title = articleDisplayTitle(article);
+
+return htmlPage({
+  title,
+  description: article.summary || article.subtitle || title,
+  page: "article",
+  body: renderArticle({ article, folder, previous: articles[index + 1], next: articles[index - 1] }),
+});
+---

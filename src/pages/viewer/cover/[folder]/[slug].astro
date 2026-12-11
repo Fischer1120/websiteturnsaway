@@ -1,0 +1,29 @@
+---
+import { getArticles, type Article } from "@/lib/content";
+import { notFoundPage } from "@/lib/editorial-static";
+import { articleDisplayTitle, renderArticleCover } from "../../../../../functions/_shared/editorial";
+import { htmlPage } from "../../../../../functions/_shared/html";
+
+export function getStaticPaths() {
+  return getArticles().filter((article) => renderArticleCover(article)).map((article) => ({
+    params: { folder: article.folder, slug: article.slug },
+    props: { article },
+  }));
+}
+
+type Props = { article: Article };
+const { article } = Astro.props;
+const body = renderArticleCover(article);
+if (!body) {
+  return notFoundPage("photo", "没有找到封面", "这篇文章的封面暂时不可用。", "/images", "浏览照片");
+}
+
+const title = articleDisplayTitle(article);
+
+return htmlPage({
+  title: `${title} · 文章封面`,
+  description: article.summary || article.subtitle || title,
+  page: "photo",
+  body,
+});
+---

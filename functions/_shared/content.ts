@@ -729,35 +729,41 @@ export async function getPublicPhoto(env: Env, folder: string, id: string) {
   return photo ? toPublicPhotoForPublic(env, photo) : undefined;
 }
 
+type PhotoMapInput = Pick<PhotoRecord, "folder" | "id" | "title" | "capturedAt"> & {
+  location: Omit<PhotoLocation, "precision"> & { precision: unknown };
+};
+
+export function toPublicPhotoMapPoint(photo: PhotoMapInput, thumbUrl: string): PublicPhotoMapPoint | undefined {
+  const { label, latitude, longitude } = photo.location;
+  if (!isFiniteNumber(latitude) || !isFiniteNumber(longitude)) return undefined;
+  const precision = normalizePrecision(photo.location.precision);
+  const { digits, accuracyMeters } = LOCATION_PRECISION[precision];
+  return {
+    id: photo.id,
+    folder: photo.folder,
+    title: photo.title || photo.id,
+    capturedAt: photo.capturedAt,
+    thumbUrl,
+    href: `/images/${photo.folder}/${photo.id}`,
+    location: {
+      label,
+      precision,
+      latitude: quantizeCoordinate(latitude, digits),
+      longitude: quantizeCoordinate(longitude, digits),
+      accuracyMeters,
+    },
+  };
+}
+
 export async function listPublicPhotoMap(env: Env, photoFilter?: { folder: string; id: string }) {
   const data = await listPhotos(env);
   const selected = photoFilter
     ? data.photos.filter((photo) => photo.folder === photoFilter.folder && photo.id === photoFilter.id)
     : data.photos;
   const safePhotos = await Promise.all(selected.map((photo) => toPublicPhotoForPublic(env, photo)));
-  const points: PublicPhotoMapPoint[] = [];
-  selected.forEach((photo, index) => {
-    const latitude = photo.location.latitude;
-    const longitude = photo.location.longitude;
-    if (!isFiniteNumber(latitude) || !isFiniteNumber(longitude)) return;
-    const precision = LOCATION_PRECISION[normalizePrecision(photo.location.precision)];
-    points.push({
-      id: photo.id,
-      folder: photo.folder,
-      title: photo.title || photo.id,
-      capturedAt: photo.capturedAt,
-      thumbUrl: safePhotos[index].thumbUrl,
-      href: `/images/${photo.folder}/${photo.id}`,
-      location: {
-        label: photo.location.label,
-        precision: normalizePrecision(photo.location.precision),
-        latitude: quantizeCoordinate(latitude, precision.digits),
-        longitude: quantizeCoordinate(longitude, precision.digits),
-        accuracyMeters: precision.accuracyMeters,
-      },
-    });
-  });
-  return points;
+  return selected
+    .map((photo, index) => toPublicPhotoMapPoint(photo, safePhotos[index].thumbUrl))
+    .filter((point): point is PublicPhotoMapPoint => point !== undefined);
 }
 
 export async function listArticles(env: Env, options: { includePrivate?: boolean } = {}) {

@@ -1,6 +1,15 @@
 const baseUrl = process.env.BASE_URL || "http://127.0.0.1:8791";
 
 const cases = [
+  ["/", 200, 'data-panel="home"'],
+  ["/catalog", 200, "作品目录"],
+  ["/catalog/", 308],
+  ["/catalog?group=articles%3Atravel", 200, "像世博会海报一样散步"],
+  ["/read", 302, "/articles/"],
+  ["/viewer", 302, "/images/"],
+  ["/viewer/editorial-cover", 200, "展馆，斜阳"],
+  ["/viewer/cover/travel/world-expo-dream", 200, "文章封面"],
+  ["/viewer/cover/missing/missing", 404],
   ["/articles", 200, "文章栏目"],
   ["/articles/", 308],
   ["/articles/travel", 200, "像世博会海报一样散步"],
@@ -23,6 +32,12 @@ const failures = [];
 for (const [path, expected, expectedText] of cases) {
   const response = await fetch(`${baseUrl}${path}`, { redirect: "manual" });
   if (response.status !== expected) failures.push(`${path}: expected ${expected}, got ${response.status}`);
+  if (expected === 302) {
+    const location = new URL(response.headers.get("location") || baseUrl, baseUrl);
+    if (location.origin !== new URL(baseUrl).origin || !location.pathname.startsWith(expectedText)) {
+      failures.push(`${path}: unexpected destination ${location.href}`);
+    }
+  }
   if (expected === 308) {
     const location = response.headers.get("location");
     const expectedLocation = `${baseUrl}${path.slice(0, -1)}`;

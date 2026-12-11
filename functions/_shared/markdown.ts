@@ -47,8 +47,18 @@ parser.renderer.rules.image = (tokens, index, _options, _env, renderer) => {
   return image + (token.meta?.standalone ? `<figcaption>${escapeHtml(title || alt)}</figcaption>` : "");
 };
 
-export function markdownToHtml(markdown: string) {
+type Heading = { id: string; label: string; level: number };
+
+function headingAnchor(label: string) {
+  return label.toLowerCase().normalize("NFKC").trim()
+    .replace(/[^\p{L}\p{N}\p{M}\s_-]/gu, "")
+    .replace(/\s+/g, "-") || "section";
+}
+
+function renderMarkdown(markdown: string, withOutline: boolean) {
   const tokens = parser.parse(String(markdown || ""), {});
+  const headings: Heading[] = [];
+  const usedAnchors = new Set(["main-content", "read-title", "read-series", "read-date", "read-links", "read-body", "read-foot"]);
   // The archive already renders the article title above the body. Preserve H1
   // in stored Markdown while avoiding a repeated title on the public page.
   const visible = [];
@@ -57,6 +67,18 @@ export function markdownToHtml(markdown: string) {
     if (token.type === "heading_open" && token.tag === "h1") {
       while (index < tokens.length && tokens[index].type !== "heading_close") index += 1;
       continue;
+    }
+    if (withOutline && token.type === "heading_open" && /^h[2-6]$/.test(token.tag)) {
+      const inline = tokens[index + 1];
+      const label = parser.renderer.renderInlineAsText(inline?.children || [], parser.options, {}).trim();
+      const base = headingAnchor(label);
+      let id = base;
+      let suffix = 1;
+      while (usedAnchors.has(id)) id = `${base}-${suffix++}`;
+      usedAnchors.add(id);
+      token.attrSet("id", id);
+      token.attrSet("tabindex", "-1");
+      headings.push({ id, label: label || id, level: Number(token.tag[1]) });
     }
     if (token.type === "paragraph_open" && tokens[index + 1]?.type === "inline" && tokens[index + 2]?.type === "paragraph_close") {
       const children = tokens[index + 1].children || [];
@@ -69,7 +91,15 @@ export function markdownToHtml(markdown: string) {
     }
     visible.push(token);
   }
-  return parser.renderer.render(visible, parser.options, {});
+  return { html: parser.renderer.render(visible, parser.options, {}), headings };
+}
+
+export function markdownToHtml(markdown: string) {
+  return renderMarkdown(markdown, false).html;
+}
+
+export function markdownWithOutline(markdown: string) {
+  return renderMarkdown(markdown, true);
 }
 
 export function getHeadings(markdown: string) {

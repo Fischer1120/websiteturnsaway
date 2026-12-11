@@ -1,8 +1,7 @@
 ---
-import BaseLayout from "@/layouts/BaseLayout.astro";
-import RouteMatrix from "@/components/RouteMatrix.astro";
-import PublicContentShell from "@/components/PublicContentShell.astro";
-import { getArticleFolders } from "@/lib/content";
+import { getArticleFolders, getArticles, type Article, type FolderSummary } from "@/lib/content";
+import { renderCatalog } from "../../../../functions/_shared/editorial";
+import { htmlPage } from "../../../../functions/_shared/html";
 
 export function getStaticPaths() {
   return getArticleFolders().map((folder) => ({
@@ -11,20 +10,18 @@ export function getStaticPaths() {
   }));
 }
 
+type Props = { folder: FolderSummary<Article> };
 const { folder } = Astro.props;
----
 
-<BaseLayout title={`${folder.label} — 文章文件夹`} description={folder.description} currentSection="articles">
-  <div class="layout-grid">
-    <RouteMatrix
-      section="articles"
-      breadcrumbs={[{ label: "首页", href: "/" }, { label: "文章", href: "/articles" }, { label: folder.label }]}
-    />
-    <PublicContentShell
-      kind="articles"
-      eyebrow={`/articles/${folder.slug}`}
-      title={folder.label}
-      description={folder.description}
-    />
-  </div>
-</BaseLayout>
+return htmlPage({
+  title: folder.label,
+  description: folder.description,
+  page: "catalog",
+  body: renderCatalog({
+    section: "articles",
+    folder: folder.slug,
+    articles: getArticles(),
+    articleFolders: getArticleFolders(),
+  }),
+});
+---

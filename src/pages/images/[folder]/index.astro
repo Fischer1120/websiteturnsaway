@@ -1,8 +1,8 @@
 ---
-import BaseLayout from "@/layouts/BaseLayout.astro";
-import RouteMatrix from "@/components/RouteMatrix.astro";
-import PublicContentShell from "@/components/PublicContentShell.astro";
-import { getPhotoFolders } from "@/lib/content";
+import { getPhotoFolders, getPhotos, type FolderSummary, type PhotoMetadata } from "@/lib/content";
+import { publicPhoto } from "@/lib/editorial-static";
+import { renderCatalog } from "../../../../functions/_shared/editorial";
+import { htmlPage } from "../../../../functions/_shared/html";
 
 export function getStaticPaths() {
   return getPhotoFolders().map((folder) => ({
@@ -11,20 +11,18 @@ export function getStaticPaths() {
   }));
 }
 
+type Props = { folder: FolderSummary<PhotoMetadata> };
 const { folder } = Astro.props;
----
 
-<BaseLayout title={`${folder.label} — 图片文件夹`} description={folder.description} currentSection="images">
-  <div class="layout-grid">
-    <RouteMatrix
-      section="images"
-      breadcrumbs={[{ label: "首页", href: "/" }, { label: "图片", href: "/images" }, { label: folder.label }]}
-    />
-    <PublicContentShell
-      kind="images"
-      eyebrow={`/images/${folder.slug}`}
-      title={folder.label}
-      description={folder.description}
-    />
-  </div>
-</BaseLayout>
+return htmlPage({
+  title: folder.label,
+  description: folder.description,
+  page: "catalog",
+  body: renderCatalog({
+    section: "images",
+    folder: folder.slug,
+    photos: getPhotos().map(publicPhoto),
+    photoFolders: getPhotoFolders(),
+  }),
+});
+---

@@ -1,0 +1,20 @@
+---
+import { getArticleFolders, getArticles, getPhotoFolders, getPhotos } from "@/lib/content";
+import { publicPhoto } from "@/lib/editorial-static";
+import { renderCatalog } from "../../functions/_shared/editorial";
+import { htmlPage } from "../../functions/_shared/html";
+
+return htmlPage({
+  title: "作品目录",
+  description: "按分组查找 Website Turns Away 的公开文章与照片。",
+  page: "catalog",
+  body: renderCatalog({
+    articles: getArticles(),
+    articleFolders: getArticleFolders(),
+    photos: getPhotos().map(publicPhoto),
+    photoFolders: getPhotoFolders(),
+    filter: new URL(Astro.request.url).searchParams.get("group"),
+    filterHref: (section, slug) => `/${section}/${encodeURIComponent(slug)}`,
+  }),
+});
+---

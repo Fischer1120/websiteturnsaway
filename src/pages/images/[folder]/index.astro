@@ -1,8 +1,8 @@
 ---
-import BaseLayout from "@/layouts/BaseLayout.astro";
-import RouteMatrix from "@/components/RouteMatrix.astro";
-import RecordCard from "@/components/RecordCard.astro";
-import { formatDate, getPhotoFolders } from "@/lib/content";
+import { getPhotoFolders, getPhotos, type FolderSummary, type PhotoMetadata } from "@/lib/content";
+import { publicPhoto } from "@/lib/editorial-static";
+import { renderCatalog } from "../../../../functions/_shared/editorial";
+import { htmlPage } from "../../../../functions/_shared/html";
 
 export function getStaticPaths() {
   return getPhotoFolders().map((folder) => ({
@@ -11,35 +11,18 @@ export function getStaticPaths() {
   }));
 }
 
+type Props = { folder: FolderSummary<PhotoMetadata> };
 const { folder } = Astro.props;
----
 
-<BaseLayout title={`${folder.label} - 图片文件夹`}>
-  <div class="layout-grid">
-    <RouteMatrix />
-    <main class="content-stack">
-      <section class="panel dark">
-        <div class="section-heading">
-          <div>
-            <p class="eyebrow">/images/{folder.slug}</p>
-            <h1>{folder.label}</h1>
-          </div>
-          <p>{folder.description}</p>
-        </div>
-        <div class="record-grid">
-          {folder.items.map((photo) => (
-            <RecordCard
-              href={`/images/${photo.folder}/${photo.id}`}
-              title={photo.title}
-              summary={`${formatDate(photo.capturedAt, true)} / ${photo.location.label} / ${photo.description}`}
-              image={photo.thumbUrl}
-              date={photo.capturedAt}
-              folder={photo.folder}
-              kind="photo"
-            />
-          ))}
-        </div>
-      </section>
-    </main>
-  </div>
-</BaseLayout>
+return htmlPage({
+  title: folder.label,
+  description: folder.description,
+  page: "catalog",
+  body: renderCatalog({
+    section: "images",
+    folder: folder.slug,
+    photos: getPhotos().map(publicPhoto),
+    photoFolders: getPhotoFolders(),
+  }),
+});
+---

@@ -1,8 +1,7 @@
 ---
-import BaseLayout from "@/layouts/BaseLayout.astro";
-import RouteMatrix from "@/components/RouteMatrix.astro";
-import RecordCard from "@/components/RecordCard.astro";
-import { getArticleFolders } from "@/lib/content";
+import { getArticleFolders, getArticles, type Article, type FolderSummary } from "@/lib/content";
+import { renderCatalog } from "../../../../functions/_shared/editorial";
+import { htmlPage } from "../../../../functions/_shared/html";
 
 export function getStaticPaths() {
   return getArticleFolders().map((folder) => ({
@@ -11,36 +10,18 @@ export function getStaticPaths() {
   }));
 }
 
+type Props = { folder: FolderSummary<Article> };
 const { folder } = Astro.props;
----
 
-<BaseLayout title={`${folder.label} - 文章文件夹`}>
-  <div class="layout-grid">
-    <RouteMatrix />
-    <main class="content-stack">
-      <section class="panel dark">
-        <div class="section-heading">
-          <div>
-            <p class="eyebrow">/articles/{folder.slug}</p>
-            <h1>{folder.label}</h1>
-          </div>
-          <p>{folder.description}</p>
-        </div>
-        <div class="record-grid">
-          {folder.items.map((article) => (
-            <RecordCard
-              href={article.url}
-              title={article.title}
-              subtitle={article.subtitle}
-              summary={article.summary}
-              image={article.coverImage}
-              date={article.publishedAt}
-              folder={article.folder}
-              kind="article"
-            />
-          ))}
-        </div>
-      </section>
-    </main>
-  </div>
-</BaseLayout>
+return htmlPage({
+  title: folder.label,
+  description: folder.description,
+  page: "catalog",
+  body: renderCatalog({
+    section: "articles",
+    folder: folder.slug,
+    articles: getArticles(),
+    articleFolders: getArticleFolders(),
+  }),
+});
+---

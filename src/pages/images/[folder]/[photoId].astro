@@ -1,8 +1,8 @@
 ---
-import BaseLayout from "@/layouts/BaseLayout.astro";
-import RouteMatrix from "@/components/RouteMatrix.astro";
-import MetadataSidecar from "@/components/MetadataSidecar.astro";
-import { formatDate, getFolderLabel, getPhotos } from "@/lib/content";
+import { getPhotoFolders, getPhotos, type PhotoMetadata } from "@/lib/content";
+import { hasPublicLocation, publicPhoto } from "@/lib/editorial-static";
+import { renderPhoto } from "../../../../functions/_shared/editorial";
+import { htmlPage } from "../../../../functions/_shared/html";
 
 export function getStaticPaths() {
   return getPhotos().map((photo) => ({
@@ -11,39 +11,24 @@ export function getStaticPaths() {
   }));
 }
 
+type Props = { photo: PhotoMetadata };
 const { photo } = Astro.props;
-const camera = photo.camera
-  ? [photo.camera.make, photo.camera.model, photo.camera.lens].filter(Boolean).join(" / ")
-  : "";
----
+const folder = getPhotoFolders().find(({ slug }) => slug === photo.folder);
+const photos = getPhotos();
+const index = photos.findIndex(({ folder, id }) => folder === photo.folder && id === photo.id);
 
-<BaseLayout title={`${photo.title} - Website Turns Away`} description={photo.description}>
-  <div class="layout-grid">
-    <RouteMatrix />
-    <main class="content-stack">
-      <section class="panel photo-detail" aria-labelledby="photo-title">
-        <div class="photo-main">
-          <p class="eyebrow">Photo Record / {photo.folder}/{photo.id}</p>
-          <h1 id="photo-title">{photo.title}</h1>
-          <div class="photo-image">
-            <img src={photo.imageUrl} alt={photo.alt} />
-          </div>
-          <p class="photo-description">{photo.description}</p>
-        </div>
-        <MetadataSidecar
-          title="Photo metadata sidecar"
-          rows={[
-            { label: "Captured", value: formatDate(photo.capturedAt, true) },
-            { label: "Location", value: photo.location.label },
-            { label: "Precision", value: photo.location.precision },
-            { label: "Folder", value: getFolderLabel(photo.folder) },
-            { label: "Camera", value: camera },
-            { label: "ISO", value: photo.camera?.iso },
-            { label: "Exposure", value: photo.camera ? `${photo.camera.aperture} / ${photo.camera.shutter}` : "" },
-            { label: "Object Key", value: photo.objectKey },
-          ]}
-        />
-      </section>
-    </main>
-  </div>
-</BaseLayout>
+return htmlPage({
+  title: photo.title || photo.id,
+  description: photo.description || photo.alt || photo.title,
+  page: "photo",
+  body: renderPhoto({
+    photo: publicPhoto(photo),
+    folder,
+    hasLocation: hasPublicLocation(photo),
+    index,
+    total: photos.length,
+    previous: photos.length > 1 ? photos.at(index - 1) : undefined,
+    next: photos.length > 1 ? photos[(index + 1) % photos.length] : undefined,
+  }),
+});
+---

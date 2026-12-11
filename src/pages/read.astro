@@ -1,0 +1,7 @@
+---
+import { getArticles } from "@/lib/content";
+import { articleHref } from "../../functions/_shared/editorial";
+
+const [article] = getArticles();
+return Astro.redirect(article ? articleHref(article) : "/articles");
+---
